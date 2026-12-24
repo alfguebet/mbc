@@ -3,46 +3,73 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tabla Dinámica con Filas Anidadas y URL</title>
+    <title>Calculadora MB — tblLineas</title>
     <style>
         body {
             font-family: system-ui, -apple-system, sans-serif;
             margin: 20px;
             background-color: #f8f9fa;
-            color: #333;
+            color: #212529;
+        }
+        .cabecera-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 10px;
+            background: #fff;
+            padding: 14px;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            margin-bottom: 16px;
+        }
+        .campo {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 0.85rem;
+        }
+        .campo label {
+            font-weight: 600;
+            color: #495057;
         }
         .toolbar {
             display: flex;
             flex-wrap: wrap;
             gap: 10px;
-            margin-bottom: 15px;
+            margin-bottom: 14px;
+        }
+        .table-wrap {
+            overflow-x: auto;
+            background: #fff;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            margin-bottom: 18px;
         }
         table {
-            width: 100%;
             border-collapse: collapse;
-            background: white;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            margin-bottom: 20px;
+            min-width: 100%;
+            font-size: 0.85rem;
         }
         th, td {
             border: 1px solid #dee2e6;
-            padding: 8px;
-            text-align: left;
+            padding: 6px 8px;
+            white-space: nowrap;
         }
         th {
             background-color: #0d6efd;
-            color: white;
+            color: #fff;
+            position: sticky;
+            top: 0;
         }
         tr.fila-hija {
             background-color: #f1f5f9;
         }
         tr.fila-hija td:first-child {
-            padding-left: 30px;
+            padding-left: 26px;
             border-left: 4px solid #6c757d;
         }
         input {
-            width: 92%;
-            padding: 5px;
+            min-width: 110px;
+            padding: 4px 6px;
             border: 1px solid #ced4da;
             border-radius: 4px;
             box-sizing: border-box;
@@ -54,45 +81,52 @@
             border-radius: 4px;
             font-weight: 600;
         }
-        .btn-primary { background-color: #0d6efd; color: white; }
-        .btn-success { background-color: #198754; color: white; font-size: 0.85em; }
-        .btn-danger { background-color: #dc3545; color: white; font-size: 0.85em; }
-        .btn-export { background-color: #6610f2; color: white; }
-        .btn-secondary { background-color: #495057; color: white; }
+        .btn-primary { background-color: #0d6efd; color: #fff; }
+        .btn-success { background-color: #198754; color: #fff; font-size: 0.8rem; }
+        .btn-danger { background-color: #dc3545; color: #fff; font-size: 0.8rem; }
+        .btn-export { background-color: #6610f2; color: #fff; }
+        .btn-secondary { background-color: #495057; color: #fff; }
         .alerta {
             display: none;
             padding: 10px 14px;
             border-radius: 6px;
-            margin-bottom: 15px;
-            font-size: 0.95rem;
-            border: 1px solid transparent;
+            margin-bottom: 14px;
+            font-size: 0.92rem;
         }
-        .alerta.info {
-            display: block;
-            background-color: #e7f1ff;
-            color: #084298;
-            border-color: #b6d4fe;
-        }
-        .alerta.error {
-            display: block;
-            background-color: #f8d7da;
-            color: #842029;
-            border-color: #f5c2c7;
-        }
+        .alerta.info { display: block; background: #e7f1ff; color: #084298; border: 1px solid #b6d4fe; }
+        .alerta.error { display: block; background: #f8d7da; color: #842029; border: 1px solid #f5c2c7; }
         pre {
             background: #212529;
             color: #00ff88;
-            padding: 15px;
+            padding: 14px;
             border-radius: 6px;
             overflow-x: auto;
+            max-height: 420px;
         }
     </style>
 </head>
 <body>
 
-    <h2>Migración Excel a Web</h2>
+    <h2>Calculadora MB — Hoja Apuesta (tblLineas)</h2>
 
     <div id="alertaEstado" class="alerta" role="status" aria-live="polite"></div>
+
+    <h3>Datos previos a tblLineas (inputs nombrados)</h3>
+    <div id="cabeceraForm" class="cabecera-grid">
+        <div class="campo"><label for="c_tipo_apuesta">Tipo apuesta (E2)</label><input id="c_tipo_apuesta" type="text" data-cabecera="tipo_apuesta" value="Normal"></div>
+        <div class="campo"><label for="c_apuesta">Apuesta (E3)</label><input id="c_apuesta" type="number" step="any" data-cabecera="apuesta" value="114.4"></div>
+        <div class="campo"><label for="c_cuota_total">Cuota total (E4)</label><input id="c_cuota_total" type="number" step="any" data-cabecera="cuota_total" value="1.03"></div>
+        <div class="campo"><label for="c_fb_potencial">FB Potencial (E5)</label><input id="c_fb_potencial" type="number" step="any" data-cabecera="fb_potencial" value="10"></div>
+        <div class="campo"><label for="c_retorno_fb">Retorno FB (E6)</label><input id="c_retorno_fb" type="number" step="any" data-cabecera="retorno_fb" value="0.65"></div>
+        <div class="campo"><label for="c_aumento">Aumento (E7)</label><input id="c_aumento" type="number" step="any" data-cabecera="aumento" value="0.3"></div>
+        <div class="campo"><label for="c_balance_final">Balance final (E8)</label><input id="c_balance_final" type="number" step="any" data-cabecera="balance_final" value="-3.368"></div>
+        <div class="campo"><label for="c_rating">Rating (E9)</label><input id="c_rating" type="number" step="any" data-cabecera="rating" value="0.9705594405594407"></div>
+        <div class="campo"><label for="c_modo_cobertura">Modo cobertura (E10)</label><input id="c_modo_cobertura" type="text" data-cabecera="modo_cobertura" value="Normal (equilibrio)"></div>
+        <div class="campo"><label for="c_balance_ganando_casa">Bal. ganando casa (E11)</label><input id="c_balance_ganando_casa" type="number" step="any" data-cabecera="balance_ganando_casa" value="-3.366"></div>
+        <div class="campo"><label for="c_balance_perdiendo_casa">Bal. perdiendo casa (E12)</label><input id="c_balance_perdiendo_casa" type="number" step="any" data-cabecera="balance_perdiendo_casa" value="-3.366"></div>
+        <div class="campo"><label for="c_total_apuesta">Total Apuesta (I14)</label><input id="c_total_apuesta" type="number" step="any" data-cabecera="total_apuesta" value="113.3"></div>
+        <div class="campo"><label for="c_total_riesgo">Total Riesgo (J14)</label><input id="c_total_riesgo" type="number" step="any" data-cabecera="total_riesgo" value="6.8"></div>
+    </div>
 
     <div class="toolbar">
         <button class="btn-primary" onclick="agregarFilaPadre()">+ Añadir Fila Principal</button>
@@ -101,18 +135,12 @@
         <button class="btn-secondary" onclick="actualizarURLSinRecargar()">Actualizar URL</button>
     </div>
 
-    <table id="miTabla">
-        <thead>
-            <tr>
-                <th>Concepto</th>
-                <th>Cantidad</th>
-                <th>Precio Unit.</th>
-                <th>Factor / IVA</th>
-                <th>Acciones</th>
-            </tr>
-        </thead>
-        <tbody id="cuerpoTabla"></tbody>
-    </table>
+    <div class="table-wrap">
+        <table id="miTabla">
+            <thead><tr id="encabezadosTabla"></tr></thead>
+            <tbody id="cuerpoTabla"></tbody>
+        </table>
+    </div>
 
     <h3>Objeto JavaScript resultante:</h3>
     <pre id="salidaJSON">Pulsa "Extraer Objeto JS" para ver la estructura de datos...</pre>
@@ -121,19 +149,84 @@
         const MAX_LONGITUD_URL_AVISO = 4000;
         let contadorIdPadre = 0;
 
+        // Columnas extraídas de tblLineas (B15:BD15)
+        const COLUMNAS_TBL_LINEAS = [
+            { key: 'fecha', label: 'Fecha', type: 'text' },
+            { key: 'evento', label: 'Evento', type: 'text' },
+            { key: 'tipo', label: 'Tipo', type: 'text' },
+            { key: 'cuota', label: 'Cuota', type: 'number' },
+            { key: 'comision', label: 'Comisión', type: 'number' },
+            { key: 'linea', label: 'Línea', type: 'number' },
+            { key: 'combo_boost', label: 'Combo Boost', type: 'number' },
+            { key: 'apuesta', label: 'Apuesta', type: 'number' },
+            { key: 'riesgo', label: 'Riesgo', type: 'number' },
+            { key: 'sep_1', label: 'Sep 1 (K)', type: 'text' },
+            { key: 'pago_anticipado', label: 'Pago anticipado', type: 'text' },
+            { key: 'cuota_a_favor_anticipado_ex', label: 'Cuota a favor anticipado EX', type: 'number' },
+            { key: 'apuesta_anticipado_ex', label: 'Apuesta anticipado EX', type: 'number' },
+            { key: 'sep_2', label: 'Sep 2 (O)', type: 'text' },
+            { key: 'parcialmente_igualada', label: 'Parcialmente Igualada', type: 'text' },
+            { key: 'apuesta_contra_igualada_ex', label: 'Apuesta contra igualada EX', type: 'number' },
+            { key: 'cuota_contra_igualada_ex', label: 'Cuota contra igualada EX', type: 'number' },
+            { key: 'riesgo_igualado_contra_ex', label: 'Riesgo igualado contra EX', type: 'number' },
+            { key: 'apuesta_a_favor_igualada_ex', label: 'Apuesta a favor igualada EX', type: 'number' },
+            { key: 'cuota_a_favor_igualada_ex', label: 'Cuota a favor igualada EX', type: 'number' },
+            { key: 'sep_3', label: 'Sep 3 (V)', type: 'text' },
+            { key: 'resultado', label: 'Resultado', type: 'text' },
+            { key: 'fb_recibida', label: 'FB Recibida', type: 'number' },
+            { key: 'balance_calculado', label: 'Balance calculado', type: 'number' },
+            { key: 'balance_final', label: 'Balance final', type: 'number' },
+            { key: 'igualado_acierto', label: 'Igualado acierto', type: 'number' },
+            { key: 'igualado_fallo', label: 'Igualado fallo', type: 'number' },
+            { key: 'igualado_fallo_comision', label: 'Igualado fallo (comisión)', type: 'number' },
+            { key: 'balance_aux_final', label: 'Balance aux final', type: 'number' },
+            { key: 'resultado_linea', label: 'Resultado Línea', type: 'text' },
+            { key: 'resultado_aux', label: 'Resultado aux', type: 'text' },
+            { key: 'balance_apuesta', label: 'Balance Apuesta', type: 'number' },
+            { key: 'balance_fb', label: 'Balance FB', type: 'number' },
+            { key: 'balance_ex', label: 'Balance EX', type: 'number' },
+            { key: 'balance_contra_ex', label: 'Balance Contra EX', type: 'number' },
+            { key: 'balance_a_favor_ex', label: 'Balance A favor EX', type: 'number' },
+            { key: 'balance_arbitraje', label: 'Balance Arbitraje', type: 'number' },
+            { key: 'es_fb', label: 'Es FB', type: 'text' },
+            { key: 'fallos_anteriores_linea', label: 'Fallos anteriores línea', type: 'number' },
+            { key: 'aciertos_anteriores_linea', label: 'Aciertos anteriores línea', type: 'number' },
+            { key: 'fallos_actuales_linea', label: 'Fallos actuales línea', type: 'number' },
+            { key: 'aciertos_actuales_linea', label: 'Aciertos actuales línea', type: 'number' },
+            { key: 'cuota_arbitraje', label: 'Cuota arbitraje', type: 'number' },
+            { key: 'n_contra', label: 'Nº Contra', type: 'number' },
+            { key: 'n_siguiente_contra', label: 'Nº Siguiente Contra', type: 'number' },
+            { key: 'apuesta_contra_linea', label: 'Apuesta contra línea', type: 'number' },
+            { key: 'cuota_contra_linea', label: 'Cuota contra línea', type: 'number' },
+            { key: 'apuesta_contra_banda', label: 'Apuesta contra banda', type: 'number' },
+            { key: 'cuota_contra_agregada', label: 'Cuota contra agregada', type: 'number' },
+            { key: 'cuota_siguiente_contra', label: 'Cuota siguiente contra', type: 'number' },
+            { key: 'apuesta_linea', label: 'Apuesta línea', type: 'number' },
+            { key: 'factor_redondeo_arbitraje', label: 'Factor redondeo arbitraje', type: 'number' },
+            { key: 'cobertura', label: 'Cobertura', type: 'text' },
+            { key: 'cobertura_aux', label: 'Cobertura aux', type: 'text' },
+            { key: 'fb_potencial', label: 'FB Potencial', type: 'number' }
+        ];
+
+        function renderizarEncabezados() {
+            const tr = document.getElementById('encabezadosTabla');
+            tr.innerHTML = COLUMNAS_TBL_LINEAS.map(col => `<th>${col.label}</th>`).join('') + '<th>Acciones</th>';
+        }
+
+        function construirCeldasFila(prefix = '') {
+            return COLUMNAS_TBL_LINEAS.map(col => {
+                const stepAttr = col.type === 'number' ? ' step="any"' : '';
+                const phAttr = col.key === 'evento' && prefix ? ` placeholder="${prefix}"` : '';
+                return `<td><input type="${col.type}" data-col="${col.key}"${stepAttr}${phAttr}></td>`;
+            }).join('');
+        }
+
         function mostrarAlerta(mensaje, tipo = 'info') {
             const el = document.getElementById('alertaEstado');
             el.textContent = mensaje;
             el.className = `alerta ${tipo}`;
         }
 
-        function ocultarAlerta() {
-            const el = document.getElementById('alertaEstado');
-            el.className = 'alerta';
-            el.textContent = '';
-        }
-
-        // Codificación Base64 URL-safe compatible con UTF-8
         function codificarDatosURL(datos) {
             const json = JSON.stringify(datos);
             const bytes = new TextEncoder().encode(json);
@@ -143,45 +236,27 @@
         }
 
         function decodificarDatosURL(token) {
-            if (!token || typeof token !== 'string') {
-                throw new Error('Token vacío o no válido.');
-            }
             const base64 = token.replace(/-/g, '+').replace(/_/g, '/');
             const pad = base64.length % 4 ? '='.repeat(4 - (base64.length % 4)) : '';
             const binario = atob(base64 + pad);
             const bytes = new Uint8Array(binario.length);
-            for (let i = 0; i < binario.length; i++) {
-                bytes[i] = binario.charCodeAt(i);
-            }
-            const json = new TextDecoder().decode(bytes);
-            const parsed = JSON.parse(json);
-
-            if (!Array.isArray(parsed)) {
-                throw new Error('El parámetro "data" debe contener un array de filas.');
-            }
-            return parsed;
+            for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
+            return JSON.parse(new TextDecoder().decode(bytes));
         }
 
         function agregarFilaPadre() {
             contadorIdPadre++;
             const idPadre = `padre-${contadorIdPadre}`;
             const tbody = document.getElementById('cuerpoTabla');
-
             const tr = document.createElement('tr');
             tr.className = 'fila-padre';
             tr.dataset.id = idPadre;
-
-            tr.innerHTML = `
-                <td><input type="text" data-col="concepto" placeholder="Ej. Partida A"></td>
-                <td><input type="number" data-col="cantidad" value="0" step="any"></td>
-                <td><input type="number" data-col="precio" value="0" step="any"></td>
-                <td><input type="number" data-col="factor" value="1" step="any"></td>
+            tr.innerHTML = construirCeldasFila() + `
                 <td>
                     <button class="btn-success" onclick="agregarFilaHija('${idPadre}')">+ Subfila</button>
                     <button class="btn-danger" onclick="eliminarFilaPadre('${idPadre}')">Eliminar</button>
                 </td>
             `;
-
             tbody.appendChild(tr);
             return idPadre;
         }
@@ -190,68 +265,66 @@
             const trHija = document.createElement('tr');
             trHija.className = 'fila-hija';
             trHija.dataset.parent = idPadre;
-
-            trHija.innerHTML = `
-                <td><input type="text" data-col="concepto" placeholder="↳ Sub-concepto"></td>
-                <td><input type="number" data-col="cantidad" value="0" step="any"></td>
-                <td><input type="number" data-col="precio" value="0" step="any"></td>
-                <td><input type="number" data-col="factor" value="1" step="any"></td>
-                <td>
-                    <button class="btn-danger" onclick="this.closest('tr').remove()">Eliminar</button>
-                </td>
+            trHija.innerHTML = construirCeldasFila('↳ Sub-línea') + `
+                <td><button class="btn-danger" onclick="this.closest('tr').remove()">Eliminar</button></td>
             `;
-
-            const elementosGrupo = document.querySelectorAll(`tr[data-id="${idPadre}"], tr[data-parent="${idPadre}"]`);
-            const ultimoElemento = elementosGrupo[elementosGrupo.length - 1];
-            ultimoElemento.insertAdjacentElement('afterend', trHija);
+            const grupo = document.querySelectorAll(`tr[data-id="${idPadre}"], tr[data-parent="${idPadre}"]`);
+            grupo[grupo.length - 1].insertAdjacentElement('afterend', trHija);
         }
 
         function eliminarFilaPadre(idPadre) {
-            const elementos = document.querySelectorAll(`tr[data-id="${idPadre}"], tr[data-parent="${idPadre}"]`);
-            elementos.forEach(el => el.remove());
+            document.querySelectorAll(`tr[data-id="${idPadre}"], tr[data-parent="${idPadre}"]`).forEach(el => el.remove());
+        }
+
+        function leerCabecera() {
+            const obj = {};
+            document.querySelectorAll('#cabeceraForm input[data-cabecera]').forEach(input => {
+                const k = input.dataset.cabecera;
+                obj[k] = input.type === 'number' ? (parseFloat(input.value) || 0) : input.value.trim();
+            });
+            return obj;
+        }
+
+        function rellenarCabecera(obj = {}) {
+            document.querySelectorAll('#cabeceraForm input[data-cabecera]').forEach(input => {
+                const k = input.dataset.cabecera;
+                if (!(k in obj)) return;
+                if (input.type === 'number') {
+                    const num = Number(obj[k]);
+                    input.value = Number.isFinite(num) ? num : 0;
+                } else {
+                    input.value = obj[k] == null ? '' : String(obj[k]);
+                }
+            });
         }
 
         function leerDatosFila(trElement) {
             const filaObj = {};
-            const inputs = trElement.querySelectorAll('input[data-col]');
-
-            inputs.forEach(input => {
-                const nombreColumna = input.dataset.col;
-                if (input.type === 'number') {
-                    filaObj[nombreColumna] = parseFloat(input.value) || 0;
-                } else {
-                    filaObj[nombreColumna] = input.value.trim();
-                }
+            trElement.querySelectorAll('input[data-col]').forEach(input => {
+                const col = input.dataset.col;
+                filaObj[col] = input.type === 'number' ? (parseFloat(input.value) || 0) : input.value.trim();
             });
             return filaObj;
         }
 
         function obtenerDatosTabla() {
-            const datosFinales = [];
-            const filasPadre = document.querySelectorAll('#cuerpoTabla tr.fila-padre');
-
-            filasPadre.forEach(trPadre => {
+            const lineas = [];
+            document.querySelectorAll('#cuerpoTabla tr.fila-padre').forEach(trPadre => {
                 const idPadre = trPadre.dataset.id;
-                const objetoPadre = leerDatosFila(trPadre);
-                objetoPadre.subfilas = [];
-
-                const filasHijas = document.querySelectorAll(`#cuerpoTabla tr.fila-hija[data-parent="${idPadre}"]`);
-                filasHijas.forEach(trHija => {
-                    objetoPadre.subfilas.push(leerDatosFila(trHija));
+                const obj = leerDatosFila(trPadre);
+                obj.subfilas = [];
+                document.querySelectorAll(`#cuerpoTabla tr.fila-hija[data-parent="${idPadre}"]`).forEach(trHija => {
+                    obj.subfilas.push(leerDatosFila(trHija));
                 });
-
-                datosFinales.push(objetoPadre);
+                lineas.push(obj);
             });
-
-            return datosFinales;
+            return { cabecera: leerCabecera(), lineas };
         }
 
-        function rellenarFilaDesdeObjeto(trElement, obj) {
-            if (!obj || typeof obj !== 'object') return;
+        function rellenarFilaDesdeObjeto(trElement, obj = {}) {
             trElement.querySelectorAll('input[data-col]').forEach(input => {
                 const col = input.dataset.col;
                 if (!(col in obj)) return;
-
                 if (input.type === 'number') {
                     const num = Number(obj[col]);
                     input.value = Number.isFinite(num) ? num : 0;
@@ -261,12 +334,17 @@
             });
         }
 
-        function cargarTablaDesdeDatos(datos) {
+        function cargarEstado(payload) {
+            const datosLineas = Array.isArray(payload) ? payload : (payload?.lineas ?? []);
+            if (!Array.isArray(payload) && payload?.cabecera) {
+                rellenarCabecera(payload.cabecera);
+            }
+
             const tbody = document.getElementById('cuerpoTabla');
             tbody.innerHTML = '';
             contadorIdPadre = 0;
 
-            datos.forEach(filaPadre => {
+            datosLineas.forEach(filaPadre => {
                 const idPadre = agregarFilaPadre();
                 const trPadre = tbody.querySelector(`tr.fila-padre[data-id="${idPadre}"]`);
                 rellenarFilaDesdeObjeto(trPadre, filaPadre);
@@ -275,19 +353,15 @@
                 subfilas.forEach(filaHija => {
                     agregarFilaHija(idPadre);
                     const grupo = tbody.querySelectorAll(`tr.fila-hija[data-parent="${idPadre}"]`);
-                    const trHija = grupo[grupo.length - 1];
-                    rellenarFilaDesdeObjeto(trHija, filaHija);
+                    rellenarFilaDesdeObjeto(grupo[grupo.length - 1], filaHija);
                 });
             });
 
-            if (datos.length === 0) {
-                agregarFilaPadre();
-            }
+            if (datosLineas.length === 0) agregarFilaPadre();
         }
 
         function generarURLConDatos() {
-            const datos = obtenerDatosTabla();
-            const token = codificarDatosURL(datos);
+            const token = codificarDatosURL(obtenerDatosTabla());
             const url = new URL(window.location.href);
             url.searchParams.set('data', token);
             return url.toString();
@@ -296,23 +370,14 @@
         function actualizarURLSinRecargar() {
             const url = generarURLConDatos();
             window.history.replaceState({}, '', url);
-
-            if (url.length > MAX_LONGITUD_URL_AVISO) {
-                mostrarAlerta(
-                    `URL actualizada (${url.length} caracteres). Es larga y algunos navegadores o servidores podrían recortarla.`,
-                    'error'
-                );
-            } else {
-                mostrarAlerta(`URL actualizada con el estado actual (${url.length} caracteres).`, 'info');
-            }
+            mostrarAlerta(
+                `URL actualizada (${url.length} caracteres).${url.length > MAX_LONGITUD_URL_AVISO ? ' Aviso: enlace muy largo.' : ''}`,
+                url.length > MAX_LONGITUD_URL_AVISO ? 'error' : 'info'
+            );
         }
 
         async function copiarEnlaceConDatos() {
             const url = generarURLConDatos();
-            const avisoLongitud = url.length > MAX_LONGITUD_URL_AVISO
-                ? ` (aviso: ${url.length} caracteres, puede ser demasiado larga para compartir)`
-                : '';
-
             try {
                 if (navigator.clipboard && window.isSecureContext) {
                     await navigator.clipboard.writeText(url);
@@ -324,7 +389,7 @@
                     document.execCommand('copy');
                     tmp.remove();
                 }
-                mostrarAlerta(`Enlace copiado al portapapeles${avisoLongitud}.`, url.length > MAX_LONGITUD_URL_AVISO ? 'error' : 'info');
+                mostrarAlerta(`Enlace copiado (${url.length} caracteres).`, url.length > MAX_LONGITUD_URL_AVISO ? 'error' : 'info');
             } catch (err) {
                 mostrarAlerta(`No se pudo copiar automáticamente. URL: ${url}`, 'error');
             }
@@ -336,31 +401,25 @@
             console.log('Objeto JS extraído:', datos);
         }
 
-        function inicializarTabla() {
-            const params = new URLSearchParams(window.location.search);
-            const token = params.get('data');
-
+        function inicializar() {
+            renderizarEncabezados();
+            const token = new URLSearchParams(window.location.search).get('data');
             if (!token) {
                 agregarFilaPadre();
                 return;
             }
-
             try {
-                const datos = decodificarDatosURL(token);
-                cargarTablaDesdeDatos(datos);
+                const payload = decodificarDatosURL(token);
+                cargarEstado(payload);
                 mostrarDatosEnPantalla();
-                mostrarAlerta(`Tabla cargada desde la URL (${datos.length} fila(s) principal(es)).`, 'info');
+                mostrarAlerta('Datos cargados desde la URL.', 'info');
             } catch (err) {
-                console.error('Error al cargar datos desde la URL:', err);
                 agregarFilaPadre();
-                mostrarAlerta(
-                    `No se pudieron cargar los datos de la URL (${err.message}). Se ha iniciado una tabla vacía.`,
-                    'error'
-                );
+                mostrarAlerta(`Error al leer ?data= (${err.message}). Se inicia tabla vacía.`, 'error');
             }
         }
 
-        inicializarTabla();
+        inicializar();
     </script>
 </body>
 </html>
