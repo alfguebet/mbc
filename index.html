@@ -2,10 +2,202 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Mi Primera Web</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tabla Dinámica con Filas Anidadas</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            margin: 20px;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        th, td {
+            border: 1px solid #dee2e6;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #0d6efd;
+            color: white;
+        }
+        /* Estilo visual para distinguir las subfilas */
+        tr.fila-hija {
+            background-color: #f1f5f9;
+        }
+        tr.fila-hija td:first-child {
+            padding-left: 30px;
+            border-left: 4px solid #6c757d;
+        }
+        input {
+            width: 90%;
+            padding: 5px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+        }
+        button {
+            padding: 6px 12px;
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .btn-primary { background-color: #0d6efd; color: white; }
+        .btn-success { background-color: #198754; color: white; font-size: 0.85em; }
+        .btn-danger { background-color: #dc3545; color: white; font-size: 0.85em; }
+        .btn-export { background-color: #6610f2; color: white; margin-left: 10px; }
+        pre {
+            background: #212529;
+            color: #00ff88;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+        }
+    </style>
 </head>
 <body>
-    <h1>¡Hello World!</h1>
-    <p>Mi primera aplicación web publicada gratis en GitHub.</p>
+
+    <h2>Migración Excel a Web</h2>
+
+    <div style="margin-bottom: 15px;">
+        <button class="btn-primary" onclick="agregarFilaPadre()">+ Añadir Fila Principal</button>
+        <button class="btn-export" onclick="mostrarDatosEnPantalla()">Extraer Objeto JS (Ver abajo)</button>
+    </div>
+
+    <table id="miTabla">
+        <thead>
+            <tr>
+                <th>Concepto</th>
+                <th>Cantidad</th>
+                <th>Precio Unit.</th>
+                <th>Factor / IVA</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="cuerpoTabla">
+            <!-- Las filas se generan dinámicamente aquí -->
+        </tbody>
+    </table>
+
+    <h3>Objeto JavaScript resultante:</h3>
+    <pre id="salidaJSON">Pulsa "Extraer Objeto JS" para ver la estructura de datos...</pre>
+
+    <script>
+        let contadorIdPadre = 0;
+
+        // 1. Función para añadir una fila principal (Padre)
+        function agregarFilaPadre() {
+            contadorIdPadre++;
+            const idPadre = `padre-${contadorIdPadre}`;
+            const tbody = document.getElementById('cuerpoTabla');
+
+            const tr = document.createElement('tr');
+            tr.className = 'fila-padre';
+            tr.dataset.id = idPadre;
+
+            // Usamos data-col para nombrar cada columna y no depender de su posición
+            tr.innerHTML = `
+                <td><input type="text" data-col="concepto" placeholder="Ej. Partida A"></td>
+                <td><input type="number" data-col="cantidad" value="0" step="any"></td>
+                <td><input type="number" data-col="precio" value="0" step="any"></td>
+                <td><input type="number" data-col="factor" value="1" step="any"></td>
+                <td>
+                    <button class="btn-success" onclick="agregarFilaHija('${idPadre}')">+ Subfila</button>
+                    <button class="btn-danger" onclick="eliminarFilaPadre('${idPadre}')">Eliminar</button>
+                </td>
+            `;
+
+            tbody.appendChild(tr);
+        }
+
+        // 2. Función para añadir una fila anidada (Hija) justo debajo de su padre (o sus hermanas)
+        function agregarFilaHija(idPadre) {
+            const trHija = document.createElement('tr');
+            trHija.className = 'fila-hija';
+            trHija.dataset.parent = idPadre;
+
+            trHija.innerHTML = `
+                <td><input type="text" data-col="concepto" placeholder="↳ Sub-concepto"></td>
+                <td><input type="number" data-col="cantidad" value="0" step="any"></td>
+                <td><input type="number" data-col="precio" value="0" step="any"></td>
+                <td><input type="number" data-col="factor" value="1" step="any"></td>
+                <td>
+                    <button class="btn-danger" onclick="this.closest('tr').remove()">Eliminar</button>
+                </td>
+            `;
+
+            // Buscar el último elemento perteneciente a este grupo (el padre o su última hija)
+            const elementosGrupo = document.querySelectorAll(`tr[data-id="${idPadre}"], tr[data-parent="${idPadre}"]`);
+            const ultimoElemento = elementosGrupo[elementosGrupo.length - 1];
+            
+            // Insertar la nueva subfila inmediatamente después
+            ultimoElemento.insertAdjacentElement('afterend', trHija);
+        }
+
+        // 3. Eliminar un padre y todas sus subfilas asociadas
+        function eliminarFilaPadre(idPadre) {
+            const elementos = document.querySelectorAll(`tr[data-id="${idPadre}"], tr[data-parent="${idPadre}"]`);
+            elementos.forEach(el => el.remove());
+        }
+
+        // 4. Función auxiliar para leer los inputs de cualquier fila por nombre de columna
+        function leerDatosFila(trElement) {
+            const filaObj = {};
+            const inputs = trElement.querySelectorAll('input[data-col]');
+            
+            inputs.forEach(input => {
+                const nombreColumna = input.dataset.col;
+                // Si el input es numérico, lo convertimos a Number (si está vacío, 0)
+                if (input.type === 'number') {
+                    filaObj[nombreColumna] = parseFloat(input.value) || 0;
+                } else {
+                    filaObj[nombreColumna] = input.value.trim();
+                }
+            });
+            return filaObj;
+        }
+
+        // 5. FUNCIÓN PRINCIPAL: Devuelve el objeto JS estructurado
+        function obtenerDatosTabla() {
+            const datosFinales = [];
+            const filasPadre = document.querySelectorAll('#cuerpoTabla tr.fila-padre');
+
+            filasPadre.forEach(trPadre => {
+                const idPadre = trPadre.dataset.id;
+                
+                // Leer las columnas de la fila padre
+                const objetoPadre = leerDatosFila(trPadre);
+                
+                // Inicializar el array para sus filas anidadas
+                objetoPadre.subfilas = [];
+
+                // Buscar y leer todas las subfilas de este padre
+                const filasHijas = document.querySelectorAll(`#cuerpoTabla tr.fila-hija[data-parent="${idPadre}"]`);
+                filasHijas.forEach(trHija => {
+                    objetoPadre.subfilas.push(leerDatosFila(trHija));
+                });
+
+                datosFinales.push(objetoPadre);
+            });
+
+            return datosFinales;
+        }
+
+        // Función para mostrar el resultado en la página
+        function mostrarDatosEnPantalla() {
+            const datos = obtenerDatosTabla();
+            document.getElementById('salidaJSON').textContent = JSON.stringify(datos, null, 2);
+            console.log("Objeto JS extraído:", datos);
+        }
+
+        // Iniciar con una fila de ejemplo
+        agregarFilaPadre();
+    </script>
 </body>
 </html>
