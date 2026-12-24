@@ -3,222 +3,566 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calculadora MB — tblLineas</title>
+    <title>Calculadora MB — Vista Excel (tblLineas)</title>
     <style>
+        :root {
+            --excel-green: #217346;
+            --excel-green-dark: #185c37;
+            --excel-green-light: #e9f5ee;
+            --excel-grid: #d4d4d4;
+            --excel-header-bg: #f3f2f1;
+            --excel-sheet-bg: #e6e6e6;
+            --excel-selection: #d2e3fc;
+            --excel-child-bg: #f4f8f6;
+            --text-main: #1f2328;
+            --text-muted: #57606a;
+        }
+
+        * { box-sizing: border-box; }
+
         body {
-            font-family: system-ui, -apple-system, sans-serif;
-            margin: 20px;
-            background-color: #f8f9fa;
-            color: #212529;
+            font-family: "Segoe UI", Calibri, system-ui, -apple-system, sans-serif;
+            margin: 0;
+            background-color: var(--excel-sheet-bg);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Cinta superior tipo Excel */
+        .ribbon {
+            background: var(--excel-green);
+            color: #fff;
+            padding: 10px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            border-bottom: 2px solid var(--excel-green-dark);
+        }
+        .ribbon-title {
+            font-weight: 700;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .ribbon-badge {
+            font-size: 0.75rem;
+            background: rgba(255,255,255,0.18);
+            padding: 2px 8px;
+            border-radius: 3px;
+        }
+
+        .toolbar {
+            background: #f8f9fa;
+            border-bottom: 1px solid var(--excel-grid);
+            padding: 8px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        button {
+            padding: 6px 11px;
+            cursor: pointer;
+            border: 1px solid #c6c6c6;
+            border-radius: 2px;
+            font-weight: 600;
+            font-size: 0.84rem;
+            background: #fff;
+            color: var(--text-main);
+        }
+        button:hover { background: #eef1f4; }
+        .btn-excel { background: var(--excel-green); color: #fff; border-color: var(--excel-green-dark); }
+        .btn-excel:hover { background: var(--excel-green-dark); }
+        .btn-sub { background: var(--excel-green-light); color: var(--excel-green-dark); border-color: #9ec5ae; font-size: 0.78rem; padding: 3px 7px; }
+        .btn-danger { background: #fff5f5; color: #b42318; border-color: #fecdca; font-size: 0.78rem; padding: 3px 7px; }
+        .btn-accent { background: #1f4e78; color: #fff; border-color: #163857; }
+
+        .workspace {
+            padding: 12px 16px 24px;
+            flex: 1;
+        }
+
+        .alerta {
+            display: none;
+            padding: 8px 12px;
+            border-radius: 2px;
+            margin-bottom: 10px;
+            font-size: 0.88rem;
+            border: 1px solid transparent;
+        }
+        .alerta.info { display: block; background: var(--excel-green-light); color: var(--excel-green-dark); border-color: #9ec5ae; }
+        .alerta.error { display: block; background: #fef3f2; color: #b42318; border-color: #fecdca; }
+
+        /* Bloque de cabecera previo a tblLineas */
+        .panel-cabecera {
+            background: #fff;
+            border: 1px solid var(--excel-grid);
+            margin-bottom: 12px;
+        }
+        .panel-titulo {
+            background: var(--excel-header-bg);
+            border-bottom: 1px solid var(--excel-grid);
+            padding: 6px 10px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
         }
         .cabecera-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-            gap: 10px;
-            background: #fff;
-            padding: 14px;
-            border: 1px solid #dee2e6;
-            border-radius: 6px;
-            margin-bottom: 16px;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
         }
-        .campo {
+        .celda-campo {
+            border-right: 1px solid var(--excel-grid);
+            border-bottom: 1px solid var(--excel-grid);
+            padding: 5px 7px;
             display: flex;
             flex-direction: column;
-            gap: 4px;
-            font-size: 0.85rem;
+            gap: 2px;
         }
-        .campo label {
+        .celda-campo label {
+            font-size: 0.74rem;
+            color: var(--text-muted);
             font-weight: 600;
-            color: #495057;
         }
-        .toolbar {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 14px;
+        .celda-campo input {
+            border: none;
+            outline: none;
+            padding: 2px 4px;
+            font-size: 0.86rem;
+            background: transparent;
+            width: 100%;
         }
+        .celda-campo input:focus {
+            background: var(--excel-selection);
+        }
+
+        /* Cuadrícula Excel tblLineas */
         .table-wrap {
-            overflow-x: auto;
+            overflow: auto;
             background: #fff;
-            border: 1px solid #dee2e6;
-            border-radius: 6px;
-            margin-bottom: 18px;
+            border: 1px solid var(--excel-grid);
+            max-height: 55vh;
         }
-        table {
-            border-collapse: collapse;
+        table.excel-grid {
+            border-collapse: separate;
+            border-spacing: 0;
             min-width: 100%;
-            font-size: 0.85rem;
+            font-size: 0.83rem;
         }
-        th, td {
-            border: 1px solid #dee2e6;
-            padding: 6px 8px;
+        table.excel-grid th,
+        table.excel-grid td {
+            border-right: 1px solid var(--excel-grid);
+            border-bottom: 1px solid var(--excel-grid);
             white-space: nowrap;
         }
-        th {
-            background-color: #0d6efd;
-            color: #fff;
+        tr.fila-letras th {
             position: sticky;
             top: 0;
+            z-index: 3;
+            background: var(--excel-header-bg);
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-align: center;
+            padding: 3px 6px;
         }
-        tr.fila-hija {
-            background-color: #f1f5f9;
-        }
-        tr.fila-hija td:first-child {
-            padding-left: 26px;
-            border-left: 4px solid #6c757d;
-        }
-        input {
-            min-width: 110px;
-            padding: 4px 6px;
-            border: 1px solid #ced4da;
-            border-radius: 4px;
-            box-sizing: border-box;
-        }
-        button {
-            padding: 7px 12px;
-            cursor: pointer;
-            border: none;
-            border-radius: 4px;
+        tr.fila-encabezados th {
+            position: sticky;
+            top: 23px;
+            z-index: 2;
+            background: var(--excel-green);
+            color: #fff;
+            padding: 6px 8px;
+            text-align: left;
             font-weight: 600;
         }
-        .btn-primary { background-color: #0d6efd; color: #fff; }
-        .btn-success { background-color: #198754; color: #fff; font-size: 0.8rem; }
-        .btn-danger { background-color: #dc3545; color: #fff; font-size: 0.8rem; }
-        .btn-export { background-color: #6610f2; color: #fff; }
-        .btn-secondary { background-color: #495057; color: #fff; }
-        .alerta {
-            display: none;
-            padding: 10px 14px;
-            border-radius: 6px;
-            margin-bottom: 14px;
-            font-size: 0.92rem;
+        th.col-num, td.col-num {
+            position: sticky;
+            left: 0;
+            z-index: 1;
+            background: var(--excel-header-bg);
+            color: var(--text-muted);
+            text-align: center;
+            min-width: 44px;
+            font-size: 0.76rem;
+            font-weight: 600;
         }
-        .alerta.info { display: block; background: #e7f1ff; color: #084298; border: 1px solid #b6d4fe; }
-        .alerta.error { display: block; background: #f8d7da; color: #842029; border: 1px solid #f5c2c7; }
+        tr.fila-letras th.col-num,
+        tr.fila-encabezados th.col-num {
+            z-index: 4;
+        }
+        tr.fila-hija td {
+            background: var(--excel-child-bg);
+        }
+        tr.fila-hija td.col-datos-inicio {
+            padding-left: 22px;
+            box-shadow: inset 3px 0 0 var(--excel-green);
+        }
+        table.excel-grid td input {
+            width: 120px;
+            border: none;
+            outline: none;
+            padding: 5px 6px;
+            font-size: 0.83rem;
+            background: transparent;
+            font-family: inherit;
+        }
+        table.excel-grid td input[type="number"] {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+        table.excel-grid td input:focus {
+            background: var(--excel-selection);
+        }
+        .acciones-cell {
+            padding: 3px 6px;
+            display: flex;
+            gap: 4px;
+        }
+
+        /* Barra de hojas inferior tipo Excel */
+        .sheet-bar {
+            background: var(--excel-sheet-bg);
+            border-top: 1px solid var(--excel-grid);
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            height: 34px;
+            font-size: 0.84rem;
+        }
+        .sheet-tab {
+            background: #fff;
+            color: var(--excel-green-dark);
+            font-weight: 700;
+            padding: 6px 14px;
+            border: 1px solid var(--excel-grid);
+            border-top: 3px solid var(--excel-green);
+            border-bottom: none;
+        }
+
         pre {
-            background: #212529;
-            color: #00ff88;
-            padding: 14px;
-            border-radius: 6px;
+            background: #1e242b;
+            color: #7ee787;
+            padding: 12px;
+            border: 1px solid var(--excel-grid);
             overflow-x: auto;
-            max-height: 420px;
+            max-height: 320px;
+            font-size: 0.8rem;
+        }
+
+        /* Modal de Constantes */
+        dialog.modal-constantes {
+            width: min(760px, 94vw);
+            border: 1px solid var(--excel-grid);
+            border-top: 4px solid var(--excel-green);
+            padding: 0;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+        }
+        dialog::backdrop {
+            background: rgba(0, 0, 0, 0.45);
+        }
+        .modal-header {
+            background: var(--excel-header-bg);
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--excel-grid);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-header h3 { margin: 0; font-size: 1rem; color: var(--excel-green-dark); }
+        .modal-body { padding: 14px 16px; max-height: 62vh; overflow: auto; }
+        .modal-footer {
+            background: #f8f9fa;
+            padding: 10px 16px;
+            border-top: 1px solid var(--excel-grid);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        table.const-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        table.const-table th, table.const-table td {
+            border: 1px solid var(--excel-grid);
+            padding: 6px 8px;
+        }
+        table.const-table th {
+            background: var(--excel-green-light);
+            color: var(--excel-green-dark);
+            text-align: left;
+        }
+        table.const-table input, table.const-table select {
+            width: 100%;
+            padding: 4px 6px;
+            border: 1px solid #c6c6c6;
+            font-size: 0.84rem;
+        }
+        .nueva-const-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr 0.8fr auto;
+            gap: 8px;
+            margin-top: 12px;
+            align-items: end;
         }
     </style>
 </head>
 <body>
 
-    <h2>Calculadora MB — Hoja Apuesta (tblLineas)</h2>
-
-    <div id="alertaEstado" class="alerta" role="status" aria-live="polite"></div>
-
-    <h3>Datos previos a tblLineas (inputs nombrados)</h3>
-    <div id="cabeceraForm" class="cabecera-grid">
-        <div class="campo"><label for="c_tipo_apuesta">Tipo apuesta (E2)</label><input id="c_tipo_apuesta" type="text" data-cabecera="tipo_apuesta" value="Normal"></div>
-        <div class="campo"><label for="c_apuesta">Apuesta (E3)</label><input id="c_apuesta" type="number" step="any" data-cabecera="apuesta" value="114.4"></div>
-        <div class="campo"><label for="c_cuota_total">Cuota total (E4)</label><input id="c_cuota_total" type="number" step="any" data-cabecera="cuota_total" value="1.03"></div>
-        <div class="campo"><label for="c_fb_potencial">FB Potencial (E5)</label><input id="c_fb_potencial" type="number" step="any" data-cabecera="fb_potencial" value="10"></div>
-        <div class="campo"><label for="c_retorno_fb">Retorno FB (E6)</label><input id="c_retorno_fb" type="number" step="any" data-cabecera="retorno_fb" value="0.65"></div>
-        <div class="campo"><label for="c_aumento">Aumento (E7)</label><input id="c_aumento" type="number" step="any" data-cabecera="aumento" value="0.3"></div>
-        <div class="campo"><label for="c_balance_final">Balance final (E8)</label><input id="c_balance_final" type="number" step="any" data-cabecera="balance_final" value="-3.368"></div>
-        <div class="campo"><label for="c_rating">Rating (E9)</label><input id="c_rating" type="number" step="any" data-cabecera="rating" value="0.9705594405594407"></div>
-        <div class="campo"><label for="c_modo_cobertura">Modo cobertura (E10)</label><input id="c_modo_cobertura" type="text" data-cabecera="modo_cobertura" value="Normal (equilibrio)"></div>
-        <div class="campo"><label for="c_balance_ganando_casa">Bal. ganando casa (E11)</label><input id="c_balance_ganando_casa" type="number" step="any" data-cabecera="balance_ganando_casa" value="-3.366"></div>
-        <div class="campo"><label for="c_balance_perdiendo_casa">Bal. perdiendo casa (E12)</label><input id="c_balance_perdiendo_casa" type="number" step="any" data-cabecera="balance_perdiendo_casa" value="-3.366"></div>
-        <div class="campo"><label for="c_total_apuesta">Total Apuesta (I14)</label><input id="c_total_apuesta" type="number" step="any" data-cabecera="total_apuesta" value="113.3"></div>
-        <div class="campo"><label for="c_total_riesgo">Total Riesgo (J14)</label><input id="c_total_riesgo" type="number" step="any" data-cabecera="total_riesgo" value="6.8"></div>
-    </div>
+    <header class="ribbon">
+        <div class="ribbon-title">
+            <span>Calculadora_MB_v3.6.xlsx</span>
+            <span class="ribbon-badge">Hoja: Apuesta · tblLineas</span>
+        </div>
+        <button class="btn-excel" type="button" onclick="abrirModalConstantes()">⚙ Constantes (Excel)</button>
+    </header>
 
     <div class="toolbar">
-        <button class="btn-primary" onclick="agregarFilaPadre()">+ Añadir Fila Principal</button>
-        <button class="btn-export" onclick="mostrarDatosEnPantalla()">Extraer Objeto JS</button>
-        <button class="btn-secondary" onclick="copiarEnlaceConDatos()">Copiar enlace con datos</button>
-        <button class="btn-secondary" onclick="actualizarURLSinRecargar()">Actualizar URL</button>
+        <button class="btn-excel" type="button" onclick="agregarFilaPadre()">+ Fila principal</button>
+        <button class="btn-accent" type="button" onclick="mostrarDatosEnPantalla()">Extraer objeto JS</button>
+        <button type="button" onclick="copiarEnlaceConDatos()">Copiar enlace con datos</button>
+        <button type="button" onclick="actualizarURLSinRecargar()">Actualizar URL</button>
+        <button type="button" onclick="abrirModalConstantes()">Editar constantes</button>
     </div>
 
-    <div class="table-wrap">
-        <table id="miTabla">
-            <thead><tr id="encabezadosTabla"></tr></thead>
-            <tbody id="cuerpoTabla"></tbody>
-        </table>
-    </div>
+    <main class="workspace">
+        <div id="alertaEstado" class="alerta" role="status" aria-live="polite"></div>
 
-    <h3>Objeto JavaScript resultante:</h3>
-    <pre id="salidaJSON">Pulsa "Extraer Objeto JS" para ver la estructura de datos...</pre>
+        <section class="panel-cabecera">
+            <div class="panel-titulo">Filas previas a tblLineas (referencias de cabecera)</div>
+            <div id="cabeceraForm" class="cabecera-grid">
+                <div class="celda-campo"><label for="c_tipo_apuesta">Tipo apuesta (E2)</label><input id="c_tipo_apuesta" type="text" data-cabecera="tipo_apuesta" value="Normal"></div>
+                <div class="celda-campo"><label for="c_apuesta">Apuesta (E3)</label><input id="c_apuesta" type="number" step="any" data-cabecera="apuesta" value="114.4"></div>
+                <div class="celda-campo"><label for="c_cuota_total">Cuota total (E4)</label><input id="c_cuota_total" type="number" step="any" data-cabecera="cuota_total" value="1.03"></div>
+                <div class="celda-campo"><label for="c_fb_potencial">FB Potencial (E5)</label><input id="c_fb_potencial" type="number" step="any" data-cabecera="fb_potencial" value="10"></div>
+                <div class="celda-campo"><label for="c_retorno_fb">Retorno FB (E6)</label><input id="c_retorno_fb" type="number" step="any" data-cabecera="retorno_fb" value="0.65"></div>
+                <div class="celda-campo"><label for="c_aumento">Aumento (E7)</label><input id="c_aumento" type="number" step="any" data-cabecera="aumento" value="0.3"></div>
+                <div class="celda-campo"><label for="c_balance_final">Balance final (E8)</label><input id="c_balance_final" type="number" step="any" data-cabecera="balance_final" value="-3.368"></div>
+                <div class="celda-campo"><label for="c_rating">Rating (E9)</label><input id="c_rating" type="number" step="any" data-cabecera="rating" value="0.9705594405594407"></div>
+                <div class="celda-campo"><label for="c_modo_cobertura">Modo cobertura (E10)</label><input id="c_modo_cobertura" type="text" data-cabecera="modo_cobertura" value="Normal (equilibrio)"></div>
+                <div class="celda-campo"><label for="c_balance_ganando_casa">Bal. ganando casa (E11)</label><input id="c_balance_ganando_casa" type="number" step="any" data-cabecera="balance_ganando_casa" value="-3.366"></div>
+                <div class="celda-campo"><label for="c_balance_perdiendo_casa">Bal. perdiendo casa (E12)</label><input id="c_balance_perdiendo_casa" type="number" step="any" data-cabecera="balance_perdiendo_casa" value="-3.366"></div>
+                <div class="celda-campo"><label for="c_total_apuesta">Total Apuesta (I14)</label><input id="c_total_apuesta" type="number" step="any" data-cabecera="total_apuesta" value="113.3"></div>
+                <div class="celda-campo"><label for="c_total_riesgo">Total Riesgo (J14)</label><input id="c_total_riesgo" type="number" step="any" data-cabecera="total_riesgo" value="6.8"></div>
+            </div>
+        </section>
+
+        <div class="table-wrap">
+            <table id="miTabla" class="excel-grid">
+                <thead>
+                    <tr id="filaLetras" class="fila-letras"></tr>
+                    <tr id="encabezadosTabla" class="fila-encabezados"></tr>
+                </thead>
+                <tbody id="cuerpoTabla"></tbody>
+            </table>
+        </div>
+
+        <div class="panel-titulo" style="border:1px solid var(--excel-grid); border-bottom:none; margin-top:14px;">
+            Objeto JavaScript resultante
+        </div>
+        <pre id="salidaJSON">Pulsa "Extraer objeto JS" para ver la estructura de datos...</pre>
+    </main>
+
+    <nav class="sheet-bar" aria-label="Hojas del libro">
+        <span class="sheet-tab">Apuesta</span>
+        <button type="button" onclick="abrirModalConstantes()">Constantes (modal)</button>
+    </nav>
+
+    <!-- Modal de Constantes -->
+    <dialog id="modalConstantes" class="modal-constantes">
+        <div class="modal-header">
+            <h3>Constantes de la hoja "Constantes"</h3>
+            <button type="button" onclick="cerrarModalConstantes()">✕</button>
+        </div>
+        <div class="modal-body">
+            <p style="margin-top:0; font-size:0.84rem; color:var(--text-muted);">
+                Valores cargados como constantes JS y persistidos en <code>localStorage</code>. Completa o ajusta los parámetros según tu hoja <strong>Constantes</strong>.
+            </p>
+            <table class="const-table">
+                <thead>
+                    <tr>
+                        <th>Clave JS</th>
+                        <th>Descripción / Nota</th>
+                        <th style="width:110px;">Tipo</th>
+                        <th style="width:150px;">Valor</th>
+                    </tr>
+                </thead>
+                <tbody id="cuerpoConstantes"></tbody>
+            </table>
+
+            <div class="nueva-const-grid">
+                <div>
+                    <label style="font-size:0.75rem; font-weight:600;">Nueva clave</label>
+                    <input id="nuevaConstKey" type="text" placeholder="EJ_COMISION_EXTRA">
+                </div>
+                <div>
+                    <label style="font-size:0.75rem; font-weight:600;">Valor inicial</label>
+                    <input id="nuevaConstVal" type="text" placeholder="0.05">
+                </div>
+                <div>
+                    <label style="font-size:0.75rem; font-weight:600;">Tipo</label>
+                    <select id="nuevaConstTipo">
+                        <option value="number">number</option>
+                        <option value="string">string</option>
+                        <option value="boolean">boolean</option>
+                    </select>
+                </div>
+                <button type="button" class="btn-sub" onclick="agregarConstanteDesdeModal()">+ Añadir</button>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-danger" onclick="restablecerConstantesDefecto()">Restablecer defecto</button>
+            <div style="display:flex; gap:8px;">
+                <button type="button" onclick="cerrarModalConstantes()">Cancelar</button>
+                <button type="button" class="btn-excel" onclick="guardarConstantesDesdeModal()">Guardar constantes</button>
+            </div>
+        </div>
+    </dialog>
 
     <script>
         const MAX_LONGITUD_URL_AVISO = 4000;
+        const STORAGE_KEY_CONSTANTES = 'calculadora_mb_constantes_v1';
         let contadorIdPadre = 0;
 
-        // Columnas extraídas de tblLineas (B15:BD15)
+        // Base de constantes referenciadas en el libro (completar/ajustar según la hoja "Constantes")
+        const CONSTANTES_POR_DEFECTO = Object.freeze({
+            COM_BF: { valor: 0.02, tipo: 'number', descripcion: 'Comisión Betfair (pendiente verificar en hoja Constantes)' },
+            TIPO_LINEA_DEFECTO: { valor: 'Normal', tipo: 'string', descripcion: 'Tipo de línea por defecto' },
+            REDONDEO_DECIMALES: { valor: 2, tipo: 'number', descripcion: 'Decimales de redondeo' },
+            USAR_REDONDEO_ARBITRAJE: { valor: true, tipo: 'boolean', descripcion: 'Activar factor de redondeo en arbitraje' }
+        });
+
+        function clonarConstantes(fuente) {
+            const copia = {};
+            Object.entries(fuente).forEach(([clave, meta]) => {
+                copia[clave] = {
+                    valor: meta.valor,
+                    tipo: meta.tipo || (typeof meta.valor),
+                    descripcion: meta.descripcion || ''
+                };
+            });
+            return copia;
+        }
+
+        function cargarConstantesGuardadas() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_CONSTANTES);
+                if (!raw) return clonarConstantes(CONSTANTES_POR_DEFECTO);
+                const parsed = JSON.parse(raw);
+                return clonarConstantes({ ...CONSTANTES_POR_DEFECTO, ...parsed });
+            } catch {
+                return clonarConstantes(CONSTANTES_POR_DEFECTO);
+            }
+        }
+
+        // Objeto editable en memoria (consulta rápida: CONSTANTES.COM_BF.valor)
+        const CONSTANTES = cargarConstantesGuardadas();
+
+        function obtenerValoresConstantesPlano() {
+            const plano = {};
+            Object.entries(CONSTANTES).forEach(([k, meta]) => {
+                plano[k] = meta.valor;
+            });
+            return plano;
+        }
+
+        // Columnas extraídas de tblLineas (B15:BD15) con su letra de columna Excel
         const COLUMNAS_TBL_LINEAS = [
-            { key: 'fecha', label: 'Fecha', type: 'text' },
-            { key: 'evento', label: 'Evento', type: 'text' },
-            { key: 'tipo', label: 'Tipo', type: 'text' },
-            { key: 'cuota', label: 'Cuota', type: 'number' },
-            { key: 'comision', label: 'Comisión', type: 'number' },
-            { key: 'linea', label: 'Línea', type: 'number' },
-            { key: 'combo_boost', label: 'Combo Boost', type: 'number' },
-            { key: 'apuesta', label: 'Apuesta', type: 'number' },
-            { key: 'riesgo', label: 'Riesgo', type: 'number' },
-            { key: 'sep_1', label: 'Sep 1 (K)', type: 'text' },
-            { key: 'pago_anticipado', label: 'Pago anticipado', type: 'text' },
-            { key: 'cuota_a_favor_anticipado_ex', label: 'Cuota a favor anticipado EX', type: 'number' },
-            { key: 'apuesta_anticipado_ex', label: 'Apuesta anticipado EX', type: 'number' },
-            { key: 'sep_2', label: 'Sep 2 (O)', type: 'text' },
-            { key: 'parcialmente_igualada', label: 'Parcialmente Igualada', type: 'text' },
-            { key: 'apuesta_contra_igualada_ex', label: 'Apuesta contra igualada EX', type: 'number' },
-            { key: 'cuota_contra_igualada_ex', label: 'Cuota contra igualada EX', type: 'number' },
-            { key: 'riesgo_igualado_contra_ex', label: 'Riesgo igualado contra EX', type: 'number' },
-            { key: 'apuesta_a_favor_igualada_ex', label: 'Apuesta a favor igualada EX', type: 'number' },
-            { key: 'cuota_a_favor_igualada_ex', label: 'Cuota a favor igualada EX', type: 'number' },
-            { key: 'sep_3', label: 'Sep 3 (V)', type: 'text' },
-            { key: 'resultado', label: 'Resultado', type: 'text' },
-            { key: 'fb_recibida', label: 'FB Recibida', type: 'number' },
-            { key: 'balance_calculado', label: 'Balance calculado', type: 'number' },
-            { key: 'balance_final', label: 'Balance final', type: 'number' },
-            { key: 'igualado_acierto', label: 'Igualado acierto', type: 'number' },
-            { key: 'igualado_fallo', label: 'Igualado fallo', type: 'number' },
-            { key: 'igualado_fallo_comision', label: 'Igualado fallo (comisión)', type: 'number' },
-            { key: 'balance_aux_final', label: 'Balance aux final', type: 'number' },
-            { key: 'resultado_linea', label: 'Resultado Línea', type: 'text' },
-            { key: 'resultado_aux', label: 'Resultado aux', type: 'text' },
-            { key: 'balance_apuesta', label: 'Balance Apuesta', type: 'number' },
-            { key: 'balance_fb', label: 'Balance FB', type: 'number' },
-            { key: 'balance_ex', label: 'Balance EX', type: 'number' },
-            { key: 'balance_contra_ex', label: 'Balance Contra EX', type: 'number' },
-            { key: 'balance_a_favor_ex', label: 'Balance A favor EX', type: 'number' },
-            { key: 'balance_arbitraje', label: 'Balance Arbitraje', type: 'number' },
-            { key: 'es_fb', label: 'Es FB', type: 'text' },
-            { key: 'fallos_anteriores_linea', label: 'Fallos anteriores línea', type: 'number' },
-            { key: 'aciertos_anteriores_linea', label: 'Aciertos anteriores línea', type: 'number' },
-            { key: 'fallos_actuales_linea', label: 'Fallos actuales línea', type: 'number' },
-            { key: 'aciertos_actuales_linea', label: 'Aciertos actuales línea', type: 'number' },
-            { key: 'cuota_arbitraje', label: 'Cuota arbitraje', type: 'number' },
-            { key: 'n_contra', label: 'Nº Contra', type: 'number' },
-            { key: 'n_siguiente_contra', label: 'Nº Siguiente Contra', type: 'number' },
-            { key: 'apuesta_contra_linea', label: 'Apuesta contra línea', type: 'number' },
-            { key: 'cuota_contra_linea', label: 'Cuota contra línea', type: 'number' },
-            { key: 'apuesta_contra_banda', label: 'Apuesta contra banda', type: 'number' },
-            { key: 'cuota_contra_agregada', label: 'Cuota contra agregada', type: 'number' },
-            { key: 'cuota_siguiente_contra', label: 'Cuota siguiente contra', type: 'number' },
-            { key: 'apuesta_linea', label: 'Apuesta línea', type: 'number' },
-            { key: 'factor_redondeo_arbitraje', label: 'Factor redondeo arbitraje', type: 'number' },
-            { key: 'cobertura', label: 'Cobertura', type: 'text' },
-            { key: 'cobertura_aux', label: 'Cobertura aux', type: 'text' },
-            { key: 'fb_potencial', label: 'FB Potencial', type: 'number' }
+            { excelCol: 'B', key: 'fecha', label: 'Fecha', type: 'text' },
+            { excelCol: 'C', key: 'evento', label: 'Evento', type: 'text' },
+            { excelCol: 'D', key: 'tipo', label: 'Tipo', type: 'text' },
+            { excelCol: 'E', key: 'cuota', label: 'Cuota', type: 'number' },
+            { excelCol: 'F', key: 'comision', label: 'Comisión', type: 'number' },
+            { excelCol: 'G', key: 'linea', label: 'Línea', type: 'number' },
+            { excelCol: 'H', key: 'combo_boost', label: 'Combo Boost', type: 'number' },
+            { excelCol: 'I', key: 'apuesta', label: 'Apuesta', type: 'number' },
+            { excelCol: 'J', key: 'riesgo', label: 'Riesgo', type: 'number' },
+            { excelCol: 'K', key: 'sep_1', label: 'Sep 1 (K)', type: 'text' },
+            { excelCol: 'L', key: 'pago_anticipado', label: 'Pago anticipado', type: 'text' },
+            { excelCol: 'M', key: 'cuota_a_favor_anticipado_ex', label: 'Cuota a favor anticipado EX', type: 'number' },
+            { excelCol: 'N', key: 'apuesta_anticipado_ex', label: 'Apuesta anticipado EX', type: 'number' },
+            { excelCol: 'O', key: 'sep_2', label: 'Sep 2 (O)', type: 'text' },
+            { excelCol: 'P', key: 'parcialmente_igualada', label: 'Parcialmente Igualada', type: 'text' },
+            { excelCol: 'Q', key: 'apuesta_contra_igualada_ex', label: 'Apuesta contra igualada EX', type: 'number' },
+            { excelCol: 'R', key: 'cuota_contra_igualada_ex', label: 'Cuota contra igualada EX', type: 'number' },
+            { excelCol: 'S', key: 'riesgo_igualado_contra_ex', label: 'Riesgo igualado contra EX', type: 'number' },
+            { excelCol: 'T', key: 'apuesta_a_favor_igualada_ex', label: 'Apuesta a favor igualada EX', type: 'number' },
+            { excelCol: 'U', key: 'cuota_a_favor_igualada_ex', label: 'Cuota a favor igualada EX', type: 'number' },
+            { excelCol: 'V', key: 'sep_3', label: 'Sep 3 (V)', type: 'text' },
+            { excelCol: 'W', key: 'resultado', label: 'Resultado', type: 'text' },
+            { excelCol: 'X', key: 'fb_recibida', label: 'FB Recibida', type: 'number' },
+            { excelCol: 'Y', key: 'balance_calculado', label: 'Balance calculado', type: 'number' },
+            { excelCol: 'Z', key: 'balance_final', label: 'Balance final', type: 'number' },
+            { excelCol: 'AA', key: 'igualado_acierto', label: 'Igualado acierto', type: 'number' },
+            { excelCol: 'AB', key: 'igualado_fallo', label: 'Igualado fallo', type: 'number' },
+            { excelCol: 'AC', key: 'igualado_fallo_comision', label: 'Igualado fallo (comisión)', type: 'number' },
+            { excelCol: 'AD', key: 'balance_aux_final', label: 'Balance aux final', type: 'number' },
+            { excelCol: 'AE', key: 'resultado_linea', label: 'Resultado Línea', type: 'text' },
+            { excelCol: 'AF', key: 'resultado_aux', label: 'Resultado aux', type: 'text' },
+            { excelCol: 'AG', key: 'balance_apuesta', label: 'Balance Apuesta', type: 'number' },
+            { excelCol: 'AH', key: 'balance_fb', label: 'Balance FB', type: 'number' },
+            { excelCol: 'AI', key: 'balance_ex', label: 'Balance EX', type: 'number' },
+            { excelCol: 'AJ', key: 'balance_contra_ex', label: 'Balance Contra EX', type: 'number' },
+            { excelCol: 'AK', key: 'balance_a_favor_ex', label: 'Balance A favor EX', type: 'number' },
+            { excelCol: 'AL', key: 'balance_arbitraje', label: 'Balance Arbitraje', type: 'number' },
+            { excelCol: 'AM', key: 'es_fb', label: 'Es FB', type: 'text' },
+            { excelCol: 'AN', key: 'fallos_anteriores_linea', label: 'Fallos anteriores línea', type: 'number' },
+            { excelCol: 'AO', key: 'aciertos_anteriores_linea', label: 'Aciertos anteriores línea', type: 'number' },
+            { excelCol: 'AP', key: 'fallos_actuales_linea', label: 'Fallos actuales línea', type: 'number' },
+            { excelCol: 'AQ', key: 'aciertos_actuales_linea', label: 'Aciertos actuales línea', type: 'number' },
+            { excelCol: 'AR', key: 'cuota_arbitraje', label: 'Cuota arbitraje', type: 'number' },
+            { excelCol: 'AS', key: 'n_contra', label: 'Nº Contra', type: 'number' },
+            { excelCol: 'AT', key: 'n_siguiente_contra', label: 'Nº Siguiente Contra', type: 'number' },
+            { excelCol: 'AU', key: 'apuesta_contra_linea', label: 'Apuesta contra línea', type: 'number' },
+            { excelCol: 'AV', key: 'cuota_contra_linea', label: 'Cuota contra línea', type: 'number' },
+            { excelCol: 'AW', key: 'apuesta_contra_banda', label: 'Apuesta contra banda', type: 'number' },
+            { excelCol: 'AX', key: 'cuota_contra_agregada', label: 'Cuota contra agregada', type: 'number' },
+            { excelCol: 'AY', key: 'cuota_siguiente_contra', label: 'Cuota siguiente contra', type: 'number' },
+            { excelCol: 'AZ', key: 'apuesta_linea', label: 'Apuesta línea', type: 'number' },
+            { excelCol: 'BA', key: 'factor_redondeo_arbitraje', label: 'Factor redondeo arbitraje', type: 'number' },
+            { excelCol: 'BB', key: 'cobertura', label: 'Cobertura', type: 'text' },
+            { excelCol: 'BC', key: 'cobertura_aux', label: 'Cobertura aux', type: 'text' },
+            { excelCol: 'BD', key: 'fb_potencial', label: 'FB Potencial', type: 'number' }
         ];
 
         function renderizarEncabezados() {
-            const tr = document.getElementById('encabezadosTabla');
-            tr.innerHTML = COLUMNAS_TBL_LINEAS.map(col => `<th>${col.label}</th>`).join('') + '<th>Acciones</th>';
+            const trLetras = document.getElementById('filaLetras');
+            const trHeaders = document.getElementById('encabezadosTabla');
+
+            trLetras.innerHTML = '<th class="col-num">#</th>' +
+                COLUMNAS_TBL_LINEAS.map(col => `<th>${col.excelCol}</th>`).join('') +
+                '<th>BE</th>';
+
+            trHeaders.innerHTML = '<th class="col-num">Fila</th>' +
+                COLUMNAS_TBL_LINEAS.map(col => `<th>${col.label}</th>`).join('') +
+                '<th>Acciones</th>';
         }
 
         function construirCeldasFila(prefix = '') {
-            return COLUMNAS_TBL_LINEAS.map(col => {
+            return COLUMNAS_TBL_LINEAS.map((col, idx) => {
                 const stepAttr = col.type === 'number' ? ' step="any"' : '';
                 const phAttr = col.key === 'evento' && prefix ? ` placeholder="${prefix}"` : '';
-                return `<td><input type="${col.type}" data-col="${col.key}"${stepAttr}${phAttr}></td>`;
+                const cls = idx === 0 ? ' class="col-datos-inicio"' : '';
+                return `<td${cls}><input type="${col.type}" data-col="${col.key}"${stepAttr}${phAttr}></td>`;
             }).join('');
+        }
+
+        function reenumerarFilas() {
+            document.querySelectorAll('#cuerpoTabla tr').forEach((tr, i) => {
+                const celdaNum = tr.querySelector('td.col-num');
+                if (celdaNum) celdaNum.textContent = String(i + 1);
+            });
         }
 
         function mostrarAlerta(mensaje, tipo = 'info') {
@@ -227,9 +571,86 @@
             el.className = `alerta ${tipo}`;
         }
 
+        // --- Gestión del Modal de Constantes ---
+        function abrirModalConstantes() {
+            const tbody = document.getElementById('cuerpoConstantes');
+            tbody.innerHTML = Object.entries(CONSTANTES).map(([clave, meta]) => {
+                const inputHtml = meta.tipo === 'boolean'
+                    ? `<select data-const-key="${clave}" data-const-type="boolean">
+                         <option value="true" ${meta.valor ? 'selected' : ''}>true</option>
+                         <option value="false" ${!meta.valor ? 'selected' : ''}>false</option>
+                       </select>`
+                    : `<input type="${meta.tipo === 'number' ? 'number' : 'text'}" step="any"
+                              data-const-key="${clave}" data-const-type="${meta.tipo}"
+                              value="${String(meta.valor)}">`;
+                return `
+                    <tr>
+                        <td><code>${clave}</code></td>
+                        <td><input type="text" data-const-desc="${clave}" value="${meta.descripcion || ''}"></td>
+                        <td>${meta.tipo}</td>
+                        <td>${inputHtml}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const dialog = document.getElementById('modalConstantes');
+            if (typeof dialog.showModal === 'function') dialog.showModal();
+        }
+
+        function cerrarModalConstantes() {
+            const dialog = document.getElementById('modalConstantes');
+            if (dialog.open) dialog.close();
+        }
+
+        function agregarConstanteDesdeModal() {
+            const keyInput = document.getElementById('nuevaConstKey');
+            const valInput = document.getElementById('nuevaConstVal');
+            const tipo = document.getElementById('nuevaConstTipo').value;
+            const clave = keyInput.value.trim().replace(/[^A-Za-z0-9_]/g, '_').toUpperCase();
+            if (!clave) return;
+
+            let valor = valInput.value;
+            if (tipo === 'number') valor = parseFloat(valor) || 0;
+            if (tipo === 'boolean') valor = valor === 'true' || valor === '1';
+
+            CONSTANTES[clave] = { valor, tipo, descripcion: 'Añadida desde modal' };
+            keyInput.value = '';
+            valInput.value = '';
+            abrirModalConstantes();
+        }
+
+        function guardarConstantesDesdeModal() {
+            document.querySelectorAll('#cuerpoConstantes [data-const-key]').forEach(el => {
+                const clave = el.dataset.constKey;
+                const tipo = el.dataset.constType;
+                const descEl = document.querySelector(`#cuerpoConstantes [data-const-desc="${clave}"]`);
+                let valor = el.value;
+                if (tipo === 'number') valor = parseFloat(valor) || 0;
+                if (tipo === 'boolean') valor = el.value === 'true';
+
+                CONSTANTES[clave] = {
+                    valor,
+                    tipo,
+                    descripcion: descEl ? descEl.value.trim() : (CONSTANTES[clave]?.descripcion || '')
+                };
+            });
+
+            localStorage.setItem(STORAGE_KEY_CONSTANTES, JSON.stringify(CONSTANTES));
+            cerrarModalConstantes();
+            mostrarAlerta('Constantes guardadas en memoria y localStorage.', 'info');
+        }
+
+        function restablecerConstantesDefecto() {
+            Object.keys(CONSTANTES).forEach(k => delete CONSTANTES[k]);
+            Object.assign(CONSTANTES, clonarConstantes(CONSTANTES_POR_DEFECTO));
+            localStorage.removeItem(STORAGE_KEY_CONSTANTES);
+            abrirModalConstantes();
+            mostrarAlerta('Constantes restablecidas a los valores por defecto.', 'info');
+        }
+
+        // --- URL / Tabla ---
         function codificarDatosURL(datos) {
-            const json = JSON.stringify(datos);
-            const bytes = new TextEncoder().encode(json);
+            const bytes = new TextEncoder().encode(JSON.stringify(datos));
             let binario = '';
             bytes.forEach(b => { binario += String.fromCharCode(b); });
             return btoa(binario).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -251,13 +672,16 @@
             const tr = document.createElement('tr');
             tr.className = 'fila-padre';
             tr.dataset.id = idPadre;
-            tr.innerHTML = construirCeldasFila() + `
+            tr.innerHTML = `<td class="col-num"></td>` + construirCeldasFila() + `
                 <td>
-                    <button class="btn-success" onclick="agregarFilaHija('${idPadre}')">+ Subfila</button>
-                    <button class="btn-danger" onclick="eliminarFilaPadre('${idPadre}')">Eliminar</button>
+                    <div class="acciones-cell">
+                        <button class="btn-sub" type="button" onclick="agregarFilaHija('${idPadre}')">+ Subfila</button>
+                        <button class="btn-danger" type="button" onclick="eliminarFilaPadre('${idPadre}')">Eliminar</button>
+                    </div>
                 </td>
             `;
             tbody.appendChild(tr);
+            reenumerarFilas();
             return idPadre;
         }
 
@@ -265,15 +689,21 @@
             const trHija = document.createElement('tr');
             trHija.className = 'fila-hija';
             trHija.dataset.parent = idPadre;
-            trHija.innerHTML = construirCeldasFila('↳ Sub-línea') + `
-                <td><button class="btn-danger" onclick="this.closest('tr').remove()">Eliminar</button></td>
+            trHija.innerHTML = `<td class="col-num"></td>` + construirCeldasFila('↳ Sub-línea') + `
+                <td>
+                    <div class="acciones-cell">
+                        <button class="btn-danger" type="button" onclick="this.closest('tr').remove(); reenumerarFilas();">Eliminar</button>
+                    </div>
+                </td>
             `;
             const grupo = document.querySelectorAll(`tr[data-id="${idPadre}"], tr[data-parent="${idPadre}"]`);
             grupo[grupo.length - 1].insertAdjacentElement('afterend', trHija);
+            reenumerarFilas();
         }
 
         function eliminarFilaPadre(idPadre) {
             document.querySelectorAll(`tr[data-id="${idPadre}"], tr[data-parent="${idPadre}"]`).forEach(el => el.remove());
+            reenumerarFilas();
         }
 
         function leerCabecera() {
@@ -318,7 +748,11 @@
                 });
                 lineas.push(obj);
             });
-            return { cabecera: leerCabecera(), lineas };
+            return {
+                constantes: obtenerValoresConstantesPlano(),
+                cabecera: leerCabecera(),
+                lineas
+            };
         }
 
         function rellenarFilaDesdeObjeto(trElement, obj = {}) {
@@ -339,6 +773,11 @@
             if (!Array.isArray(payload) && payload?.cabecera) {
                 rellenarCabecera(payload.cabecera);
             }
+            if (!Array.isArray(payload) && payload?.constantes) {
+                Object.entries(payload.constantes).forEach(([k, v]) => {
+                    if (CONSTANTES[k]) CONSTANTES[k].valor = v;
+                });
+            }
 
             const tbody = document.getElementById('cuerpoTabla');
             tbody.innerHTML = '';
@@ -358,6 +797,7 @@
             });
 
             if (datosLineas.length === 0) agregarFilaPadre();
+            reenumerarFilas();
         }
 
         function generarURLConDatos() {
@@ -390,7 +830,7 @@
                     tmp.remove();
                 }
                 mostrarAlerta(`Enlace copiado (${url.length} caracteres).`, url.length > MAX_LONGITUD_URL_AVISO ? 'error' : 'info');
-            } catch (err) {
+            } catch {
                 mostrarAlerta(`No se pudo copiar automáticamente. URL: ${url}`, 'error');
             }
         }
