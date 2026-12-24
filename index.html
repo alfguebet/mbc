@@ -3,13 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tabla Dinámica con Filas Anidadas</title>
+    <title>Tabla Dinámica con Filas Anidadas y URL</title>
     <style>
         body {
             font-family: system-ui, -apple-system, sans-serif;
             margin: 20px;
             background-color: #f8f9fa;
             color: #333;
+        }
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
         }
         table {
             width: 100%;
@@ -27,7 +33,6 @@
             background-color: #0d6efd;
             color: white;
         }
-        /* Estilo visual para distinguir las subfilas */
         tr.fila-hija {
             background-color: #f1f5f9;
         }
@@ -36,22 +41,44 @@
             border-left: 4px solid #6c757d;
         }
         input {
-            width: 90%;
+            width: 92%;
             padding: 5px;
             border: 1px solid #ced4da;
             border-radius: 4px;
+            box-sizing: border-box;
         }
         button {
-            padding: 6px 12px;
+            padding: 7px 12px;
             cursor: pointer;
             border: none;
             border-radius: 4px;
-            font-weight: bold;
+            font-weight: 600;
         }
         .btn-primary { background-color: #0d6efd; color: white; }
         .btn-success { background-color: #198754; color: white; font-size: 0.85em; }
         .btn-danger { background-color: #dc3545; color: white; font-size: 0.85em; }
-        .btn-export { background-color: #6610f2; color: white; margin-left: 10px; }
+        .btn-export { background-color: #6610f2; color: white; }
+        .btn-secondary { background-color: #495057; color: white; }
+        .alerta {
+            display: none;
+            padding: 10px 14px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 0.95rem;
+            border: 1px solid transparent;
+        }
+        .alerta.info {
+            display: block;
+            background-color: #e7f1ff;
+            color: #084298;
+            border-color: #b6d4fe;
+        }
+        .alerta.error {
+            display: block;
+            background-color: #f8d7da;
+            color: #842029;
+            border-color: #f5c2c7;
+        }
         pre {
             background: #212529;
             color: #00ff88;
@@ -65,9 +92,13 @@
 
     <h2>Migración Excel a Web</h2>
 
-    <div style="margin-bottom: 15px;">
+    <div id="alertaEstado" class="alerta" role="status" aria-live="polite"></div>
+
+    <div class="toolbar">
         <button class="btn-primary" onclick="agregarFilaPadre()">+ Añadir Fila Principal</button>
-        <button class="btn-export" onclick="mostrarDatosEnPantalla()">Extraer Objeto JS (Ver abajo)</button>
+        <button class="btn-export" onclick="mostrarDatosEnPantalla()">Extraer Objeto JS</button>
+        <button class="btn-secondary" onclick="copiarEnlaceConDatos()">Copiar enlace con datos</button>
+        <button class="btn-secondary" onclick="actualizarURLSinRecargar()">Actualizar URL</button>
     </div>
 
     <table id="miTabla">
@@ -80,18 +111,57 @@
                 <th>Acciones</th>
             </tr>
         </thead>
-        <tbody id="cuerpoTabla">
-            <!-- Las filas se generan dinámicamente aquí -->
-        </tbody>
+        <tbody id="cuerpoTabla"></tbody>
     </table>
 
     <h3>Objeto JavaScript resultante:</h3>
     <pre id="salidaJSON">Pulsa "Extraer Objeto JS" para ver la estructura de datos...</pre>
 
     <script>
+        const MAX_LONGITUD_URL_AVISO = 4000;
         let contadorIdPadre = 0;
 
-        // 1. Función para añadir una fila principal (Padre)
+        function mostrarAlerta(mensaje, tipo = 'info') {
+            const el = document.getElementById('alertaEstado');
+            el.textContent = mensaje;
+            el.className = `alerta ${tipo}`;
+        }
+
+        function ocultarAlerta() {
+            const el = document.getElementById('alertaEstado');
+            el.className = 'alerta';
+            el.textContent = '';
+        }
+
+        // Codificación Base64 URL-safe compatible con UTF-8
+        function codificarDatosURL(datos) {
+            const json = JSON.stringify(datos);
+            const bytes = new TextEncoder().encode(json);
+            let binario = '';
+            bytes.forEach(b => { binario += String.fromCharCode(b); });
+            return btoa(binario).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function decodificarDatosURL(token) {
+            if (!token || typeof token !== 'string') {
+                throw new Error('Token vacío o no válido.');
+            }
+            const base64 = token.replace(/-/g, '+').replace(/_/g, '/');
+            const pad = base64.length % 4 ? '='.repeat(4 - (base64.length % 4)) : '';
+            const binario = atob(base64 + pad);
+            const bytes = new Uint8Array(binario.length);
+            for (let i = 0; i < binario.length; i++) {
+                bytes[i] = binario.charCodeAt(i);
+            }
+            const json = new TextDecoder().decode(bytes);
+            const parsed = JSON.parse(json);
+
+            if (!Array.isArray(parsed)) {
+                throw new Error('El parámetro "data" debe contener un array de filas.');
+            }
+            return parsed;
+        }
+
         function agregarFilaPadre() {
             contadorIdPadre++;
             const idPadre = `padre-${contadorIdPadre}`;
@@ -101,7 +171,6 @@
             tr.className = 'fila-padre';
             tr.dataset.id = idPadre;
 
-            // Usamos data-col para nombrar cada columna y no depender de su posición
             tr.innerHTML = `
                 <td><input type="text" data-col="concepto" placeholder="Ej. Partida A"></td>
                 <td><input type="number" data-col="cantidad" value="0" step="any"></td>
@@ -114,9 +183,9 @@
             `;
 
             tbody.appendChild(tr);
+            return idPadre;
         }
 
-        // 2. Función para añadir una fila anidada (Hija) justo debajo de su padre (o sus hermanas)
         function agregarFilaHija(idPadre) {
             const trHija = document.createElement('tr');
             trHija.className = 'fila-hija';
@@ -132,28 +201,22 @@
                 </td>
             `;
 
-            // Buscar el último elemento perteneciente a este grupo (el padre o su última hija)
             const elementosGrupo = document.querySelectorAll(`tr[data-id="${idPadre}"], tr[data-parent="${idPadre}"]`);
             const ultimoElemento = elementosGrupo[elementosGrupo.length - 1];
-            
-            // Insertar la nueva subfila inmediatamente después
             ultimoElemento.insertAdjacentElement('afterend', trHija);
         }
 
-        // 3. Eliminar un padre y todas sus subfilas asociadas
         function eliminarFilaPadre(idPadre) {
             const elementos = document.querySelectorAll(`tr[data-id="${idPadre}"], tr[data-parent="${idPadre}"]`);
             elementos.forEach(el => el.remove());
         }
 
-        // 4. Función auxiliar para leer los inputs de cualquier fila por nombre de columna
         function leerDatosFila(trElement) {
             const filaObj = {};
             const inputs = trElement.querySelectorAll('input[data-col]');
-            
+
             inputs.forEach(input => {
                 const nombreColumna = input.dataset.col;
-                // Si el input es numérico, lo convertimos a Number (si está vacío, 0)
                 if (input.type === 'number') {
                     filaObj[nombreColumna] = parseFloat(input.value) || 0;
                 } else {
@@ -163,21 +226,15 @@
             return filaObj;
         }
 
-        // 5. FUNCIÓN PRINCIPAL: Devuelve el objeto JS estructurado
         function obtenerDatosTabla() {
             const datosFinales = [];
             const filasPadre = document.querySelectorAll('#cuerpoTabla tr.fila-padre');
 
             filasPadre.forEach(trPadre => {
                 const idPadre = trPadre.dataset.id;
-                
-                // Leer las columnas de la fila padre
                 const objetoPadre = leerDatosFila(trPadre);
-                
-                // Inicializar el array para sus filas anidadas
                 objetoPadre.subfilas = [];
 
-                // Buscar y leer todas las subfilas de este padre
                 const filasHijas = document.querySelectorAll(`#cuerpoTabla tr.fila-hija[data-parent="${idPadre}"]`);
                 filasHijas.forEach(trHija => {
                     objetoPadre.subfilas.push(leerDatosFila(trHija));
@@ -189,15 +246,121 @@
             return datosFinales;
         }
 
-        // Función para mostrar el resultado en la página
+        function rellenarFilaDesdeObjeto(trElement, obj) {
+            if (!obj || typeof obj !== 'object') return;
+            trElement.querySelectorAll('input[data-col]').forEach(input => {
+                const col = input.dataset.col;
+                if (!(col in obj)) return;
+
+                if (input.type === 'number') {
+                    const num = Number(obj[col]);
+                    input.value = Number.isFinite(num) ? num : 0;
+                } else {
+                    input.value = obj[col] == null ? '' : String(obj[col]);
+                }
+            });
+        }
+
+        function cargarTablaDesdeDatos(datos) {
+            const tbody = document.getElementById('cuerpoTabla');
+            tbody.innerHTML = '';
+            contadorIdPadre = 0;
+
+            datos.forEach(filaPadre => {
+                const idPadre = agregarFilaPadre();
+                const trPadre = tbody.querySelector(`tr.fila-padre[data-id="${idPadre}"]`);
+                rellenarFilaDesdeObjeto(trPadre, filaPadre);
+
+                const subfilas = Array.isArray(filaPadre?.subfilas) ? filaPadre.subfilas : [];
+                subfilas.forEach(filaHija => {
+                    agregarFilaHija(idPadre);
+                    const grupo = tbody.querySelectorAll(`tr.fila-hija[data-parent="${idPadre}"]`);
+                    const trHija = grupo[grupo.length - 1];
+                    rellenarFilaDesdeObjeto(trHija, filaHija);
+                });
+            });
+
+            if (datos.length === 0) {
+                agregarFilaPadre();
+            }
+        }
+
+        function generarURLConDatos() {
+            const datos = obtenerDatosTabla();
+            const token = codificarDatosURL(datos);
+            const url = new URL(window.location.href);
+            url.searchParams.set('data', token);
+            return url.toString();
+        }
+
+        function actualizarURLSinRecargar() {
+            const url = generarURLConDatos();
+            window.history.replaceState({}, '', url);
+
+            if (url.length > MAX_LONGITUD_URL_AVISO) {
+                mostrarAlerta(
+                    `URL actualizada (${url.length} caracteres). Es larga y algunos navegadores o servidores podrían recortarla.`,
+                    'error'
+                );
+            } else {
+                mostrarAlerta(`URL actualizada con el estado actual (${url.length} caracteres).`, 'info');
+            }
+        }
+
+        async function copiarEnlaceConDatos() {
+            const url = generarURLConDatos();
+            const avisoLongitud = url.length > MAX_LONGITUD_URL_AVISO
+                ? ` (aviso: ${url.length} caracteres, puede ser demasiado larga para compartir)`
+                : '';
+
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(url);
+                } else {
+                    const tmp = document.createElement('textarea');
+                    tmp.value = url;
+                    document.body.appendChild(tmp);
+                    tmp.select();
+                    document.execCommand('copy');
+                    tmp.remove();
+                }
+                mostrarAlerta(`Enlace copiado al portapapeles${avisoLongitud}.`, url.length > MAX_LONGITUD_URL_AVISO ? 'error' : 'info');
+            } catch (err) {
+                mostrarAlerta(`No se pudo copiar automáticamente. URL: ${url}`, 'error');
+            }
+        }
+
         function mostrarDatosEnPantalla() {
             const datos = obtenerDatosTabla();
             document.getElementById('salidaJSON').textContent = JSON.stringify(datos, null, 2);
-            console.log("Objeto JS extraído:", datos);
+            console.log('Objeto JS extraído:', datos);
         }
 
-        // Iniciar con una fila de ejemplo
-        agregarFilaPadre();
+        function inicializarTabla() {
+            const params = new URLSearchParams(window.location.search);
+            const token = params.get('data');
+
+            if (!token) {
+                agregarFilaPadre();
+                return;
+            }
+
+            try {
+                const datos = decodificarDatosURL(token);
+                cargarTablaDesdeDatos(datos);
+                mostrarDatosEnPantalla();
+                mostrarAlerta(`Tabla cargada desde la URL (${datos.length} fila(s) principal(es)).`, 'info');
+            } catch (err) {
+                console.error('Error al cargar datos desde la URL:', err);
+                agregarFilaPadre();
+                mostrarAlerta(
+                    `No se pudieron cargar los datos de la URL (${err.message}). Se ha iniciado una tabla vacía.`,
+                    'error'
+                );
+            }
+        }
+
+        inicializarTabla();
     </script>
 </body>
 </html>
